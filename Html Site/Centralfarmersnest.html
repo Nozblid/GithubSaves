@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Central Farmers Nest</title>
+	<style>
+		:root{
+			--green:#2e8b57;
+			--white: #ffffff;
+			--nav-bg: rgba(255,255,255,0.18);
+			--btn-bg: rgba(255,255,255,0.12);
+		}
+		html,body{height:100%;margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;color:var(--white)}
+		body{background:#0b3b23;overflow:hidden}
+
+		/* Background slideshow container */
+		.slideshow{position:fixed;inset:0;z-index:-1;overflow:hidden}
+		.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1s ease;filter:brightness(0.68) blur(3px);will-change:opacity;transform:translateZ(0)}
+		.slide.active{opacity:1}
+
+		/* Top nav */
+		.top-nav{position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:5;display:flex;gap:12px;padding:6px 10px;border-radius:10px;background:var(--nav-bg);backdrop-filter:blur(6px)}
+		.top-nav button{border:1px solid rgba(255,255,255,0.12);background:var(--btn-bg);color:var(--white);padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600;letter-spacing:0.2px;transition:transform .18s ease,background .18s ease;will-change:transform}
+		.top-nav button:hover{background:rgba(255,255,255,0.18);transform:scale(1.06)}
+		.top-nav button:focus{outline:2px solid var(--green);outline-offset:3px;transform:scale(1.04);box-shadow:0 6px 18px rgba(0,0,0,0.25)}
+
+		/* Dropdown menu styles */
+		.dropdown{position:relative;display:inline-block}
+		.drop-btn{background:transparent;border:none;padding:10px 14px;color:var(--white);font-weight:600;cursor:pointer;border-radius:8px}
+		.drop-menu{position:absolute;top:calc(100% - 12px);left:0;min-width:160px;background:var(--nav-bg);backdrop-filter:blur(6px);border-radius:10px;padding:6px 6px;box-shadow:0 12px 36px rgba(0,0,0,0.35);z-index:6;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(0.995);transition:opacity .22s cubic-bezier(.2,.9,.2,1),transform .22s cubic-bezier(.2,.9,.2,1),visibility .22s}
+		.drop-menu li{list-style:none;margin:0}
+		.drop-menu a{display:block;padding:8px 12px;color:var(--white);text-decoration:none;border-radius:6px}
+		/* open state (controlled by JS) */
+		.drop-menu.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+		.drop-menu a:hover,.drop-menu a:focus{background:var(--green);color:#fff;outline:none}
+
+		/* Center logo */
+		.center-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none}
+		.logo-box{display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
+		#logo{max-width:360px;width:45vmin;max-height:240px;object-fit:contain;pointer-events:auto
+			/* soft edges that fade into background */
+			-webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 72%, rgba(0,0,0,0) 100%);
+			mask-image: radial-gradient(circle, rgba(0,0,0,1) 72%, rgba(0,0,0,0) 100%);
+			filter: drop-shadow(0 8px 24px rgba(0,0,0,0.45));
+			transition:transform .22s ease;
+		}
+		.slogan{margin-top:12px;color:var(--white);opacity:0.95;font-size:1.05rem;text-align:center}
+
+		/* Responsive tweaks */
+		@media (max-width:520px){
+			.top-nav{top:10px;gap:8px;padding:6px}
+			.top-nav button{padding:8px 10px;font-size:0.9rem}
+			#logo{width:60vmin}
+		}
+	</style>
+</head>
+<body>
+
+	<!-- Slideshow: replace image paths in the JS below with your real photos -->
+	<div class="slideshow" aria-hidden="true">
+		<div class="slide" style="background-image:url('New folder/BGI/istockphoto-1.jpg')"></div>
+		<div class="slide" style="background-image:url('New folder/BGI/istockphoto-1473152644-612x612.jpg')"></div>
+		<div class="slide" style="background-image:url('New folder/BGI/istockphoto-1495533648-640x640 (2).png')"></div>
+		<div class="slide" style="background-image:url('New folder/BGI/WhatsApp Image 2025-12-28 at 12.38.25 PM.jpeg')"></div>
+	</div>
+
+	<!-- Top navigation buttons -->
+	<nav class="top-nav" role="navigation" aria-label="Main navigation">
+		<div class="dropdown">
+			<button class="drop-btn" id="branchesBtn" aria-haspopup="true" aria-expanded="false">Branch Locations</button>
+			<ul class="drop-menu" role="menu" aria-labelledby="branchesBtn">
+				<li role="none"><a role="menuitem" href="#Ndola">Ndola</a></li>
+				<li role="none"><a role="menuitem" href="#Chibombo">Chibombo</a></li>
+				<li role="none"><a role="menuitem" href="#Lusaka">Lusaka</a></li>
+				<li role="none"><a role="menuitem" href="#Kabwe">Kabwe</a></li>
+			</ul>
+		</div>
+		<button onclick="location.href='#products'">Products &amp; Machinery</button>
+		<button onclick="location.href='#contact'">Contact</button>
+		<button onclick="location.href='#order'">Order</button>
+	</nav>
+
+	<!-- Centered logo (replace src with your logo file) -->
+	<div class="center-wrap">
+		<div class="logo-box">
+			<img id="logo" src="New folder/download.png" alt="Central Farmers Nest logo">
+			<div class="slogan">Fresh produce • Trusted suppliers • Local branches</div>
+		</div>
+	</div>
+
+	<script>
+		// Simple slideshow logic — add/remove slides in the .slideshow div above
+		(function(){
+			const slides = Array.from(document.querySelectorAll('.slide'));
+			if(!slides.length) return;
+			let idx = 0;
+			slides[idx].classList.add('active');
+
+			// Preload images
+			slides.forEach(s => {
+				const url = s.style.backgroundImage.replace(/^url\(["']?|["']?\)$/g,'');
+				const img = new Image(); img.src = url;
+			});
+
+			setInterval(()=>{
+				slides[idx].classList.remove('active');
+				idx = (idx + 1) % slides.length;
+				slides[idx].classList.add('active');
+			},5000);
+		})();
+
+		// Dropdown accessibility: update aria-expanded and support keyboard navigation
+		(function(){
+			const dropdown = document.querySelector('.dropdown');
+			if(!dropdown) return;
+			const btn = dropdown.querySelector('.drop-btn');
+			const menu = dropdown.querySelector('.drop-menu');
+			btn.setAttribute('aria-expanded','false');
+
+			let closeTimer = null;
+			function openMenu(){
+				clearTimeout(closeTimer);
+				menu.classList.add('open');
+				btn.setAttribute('aria-expanded','true');
+			}
+			function closeMenu(delay=300){
+				clearTimeout(closeTimer);
+				closeTimer = setTimeout(()=>{
+					menu.classList.remove('open');
+					btn.setAttribute('aria-expanded','false');
+				}, delay);
+			}
+			dropdown.addEventListener('mouseenter', openMenu);
+			dropdown.addEventListener('mouseleave', ()=> closeMenu(350));
+			dropdown.addEventListener('focusin', openMenu);
+			dropdown.addEventListener('focusout', ()=> closeMenu(250));
+
+			btn.addEventListener('keydown', e=>{
+				if(e.key === 'ArrowDown'){
+					e.preventDefault();
+					openMenu();
+					const first = menu.querySelector('a'); if(first) first.focus();
+				}
+				if(e.key === 'Enter' || e.key === ' '){
+					e.preventDefault();
+					if(menu.classList.contains('open')) closeMenu(0);
+					else openMenu();
+				}
+			});
+
+			// allow Esc to close when inside menu
+			menu.addEventListener('keydown', e=>{
+				if(e.key === 'Escape'){
+					closeMenu(0);
+					btn.focus();
+				}
+			});
+		})();
+	</script>
+
+</body>
+</html>
+

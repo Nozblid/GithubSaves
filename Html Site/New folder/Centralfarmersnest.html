@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Central Farmers Nest</title>
+	<style>
+		:root{
+			--green:#2e8b57;
+			--white: #ffffff;
+			--nav-bg: rgba(255,255,255,0.18);
+			--btn-bg: rgba(255,255,255,0.12);
+		}
+		html,body{height:100%;margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;color:var(--white)}
+		body{background:#0b3b23;overflow:hidden}
+
+		/* Background slideshow container */
+		.slideshow{position:fixed;inset:0;z-index:0;overflow:hidden}
+		.slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1s ease;filter:brightness(0.65)}
+		.slide.active{opacity:1}
+
+		/* Top nav */
+		.top-nav{position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:5;display:flex;gap:12px;padding:6px 10px;border-radius:10px;background:var(--nav-bg);backdrop-filter:blur(6px)}
+		.top-nav button{border:1px solid rgba(255,255,255,0.12);background:var(--btn-bg);color:var(--white);padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600;letter-spacing:0.2px}
+		.top-nav button:hover{background:rgba(255,255,255,0.18)}
+
+		/* Center logo */
+		.center-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none}
+		.logo-box{display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:auto}
+		#logo{max-width:320px;width:45vmin;max-height:220px;object-fit:contain}
+		.slogan{margin-top:12px;color:var(--white);opacity:0.95;font-size:1.05rem;text-align:center}
+
+		/* Responsive tweaks */
+		@media (max-width:520px){
+			.top-nav{top:10px;gap:8px;padding:6px}
+			.top-nav button{padding:8px 10px;font-size:0.9rem}
+			#logo{width:60vmin}
+		}
+	</style>
+</head>
+<body>
+
+	<!-- Slideshow: replace image paths in the JS below with your real photos -->
+	<div class="slideshow" aria-hidden="true">
+		<div class="slide" style="background-image:url('images/bg1.jpg')"></div>
+		<div class="slide" style="background-image:url('images/bg2.jpg')"></div>
+		<div class="slide" style="background-image:url('images/bg3.jpg')"></div>
+	</div>
+
+	<!-- Top navigation buttons -->
+	<nav class="top-nav" role="navigation" aria-label="Main navigation">
+		<button onclick="location.href='#branches'">Branch Locations</button>
+		<button onclick="location.href='#products'">Products &amp; Machinery</button>
+		<button onclick="location.href='#contact'">Contact</button>
+		<button onclick="location.href='#order'">Order</button>
+	</nav>
+
+	<!-- Centered logo (replace src with your logo file) -->
+	<div class="center-wrap">
+		<div class="logo-box">
+			<img id="logo" src="WhatsApp Image 2025-12-28 at 12.38.25 PM.jpeg" alt="Central Farmers Nest logo">
+			<div class="slogan">Fresh produce • Trusted suppliers • Local branches</div>
+		</div>
+	</div>
+
+	<script>
+		// Simple slideshow logic — add/remove slides in the .slideshow div above
+		(function(){
+			const slides = Array.from(document.querySelectorAll('.slide'));
+			if(!slides.length) return;
+			let idx = 0;
+			slides[idx].classList.add('active');
+
+			// Preload images
+			slides.forEach(s => {
+				const url = s.style.backgroundImage.replace(/^url\(["']?|["']?\)$/g,'');
+				const img = new Image(); img.src = url;
+			});
+
+			setInterval(()=>{
+				slides[idx].classList.remove('active');
+				idx = (idx + 1) % slides.length;
+				slides[idx].classList.add('active');
+			},4000);
+		})();
+	</script>
+
+</body>
+</html>
+

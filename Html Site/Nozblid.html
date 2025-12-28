@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="ZedSurvey — customer feedback form that calculates CSAT and Net Promoter Score">
+    <title>ZedSurvey — Customer Feedback</title>
+    <style>
+        :root{font-family: system-ui, Arial, sans-serif;color:#222}
+        body{max-width:760px;margin:32px auto;padding:16px}
+        h1{color:blueviolet;margin:0 0 8px}
+        .card{border:1px solid #e6e6e6;padding:16px;border-radius:8px;margin-top:12px}
+        label{display:block;margin:8px 0 4px;font-weight:600}
+        .row{display:flex;gap:8px;align-items:center}
+        .radio-grid{display:flex;gap:6px;flex-wrap:wrap}
+        button{background:blueviolet;color:#fff;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+        .results{margin-top:12px}
+        pre{background:#f8f8f8;padding:8px;border-radius:6px;overflow:auto}
+    </style>
+</head>
+<body>
+    <h1>ZedSurvey</h1>
+    <p>Collect customer feedback and automatically compute CSAT and Net Promoter Score (NPS).</p>
+
+    <section class="card" aria-labelledby="surveyLabel">
+        <h2 id="surveyLabel">Give Feedback</h2>
+        <form id="surveyForm">
+            <label for="csat">CSAT — How satisfied are you? (1 = Very dissatisfied, 5 = Very satisfied)</label>
+            <div id="csat" class="radio-grid" role="radiogroup" aria-label="CSAT rating">
+                <label><input type="radio" name="csat" value="1" required>1</label>
+                <label><input type="radio" name="csat" value="2">2</label>
+                <label><input type="radio" name="csat" value="3">3</label>
+                <label><input type="radio" name="csat" value="4">4</label>
+                <label><input type="radio" name="csat" value="5">5</label>
+            </div>
+
+            <label for="nps">NPS — How likely are you to recommend us? (0 = Not at all, 10 = Extremely likely)</label>
+            <div id="nps" class="radio-grid" role="radiogroup" aria-label="NPS rating">
+                <!-- 0..10 -->
+                <script>for(let i=0;i<=10;i++){document.write(`<label><input type="radio" name="nps" value="${i}" ${i===5? 'required':''}>${i}</label>`)};</script>
+            </div>
+
+            <label for="comment">Comments (optional)</label>
+            <textarea id="comment" name="comment" rows="4" placeholder="Tell us more..." style="width:100%"></textarea>
+
+            <div style="margin-top:12px" class="row">
+                <button type="submit">Submit</button>
+                <button type="button" id="clearBtn" style="background:#777;margin-left:8px">Clear Data</button>
+                <button type="button" id="exportBtn" style="background:#2b7a78;margin-left:8px">Export CSV</button>
+            </div>
+        </form>
+
+        <div class="results" id="results" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+        <h3>Recent Responses</h3>
+        <div id="recent"><em>No responses yet.</em></div>
+    </section>
+
+    <section class="card">
+        <h3>Visualizations</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+                <label>CSAT distribution (1–5)</label>
+                <canvas id="csatChart" width="400" height="240"></canvas>
+            </div>
+            <div>
+                <label>NPS categories</label>
+                <canvas id="npsChart" width="400" height="240"></canvas>
+            </div>
+            <div style="grid-column:1/-1">
+                <label>NPS / Responses over time</label>
+                <canvas id="trendChart" width="760" height="200"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h3>Interesting Comments</h3>
+        <div id="interesting"><em>No highlighted comments yet.</em></div>
+        <div style="margin-top:8px">
+            <label>Import responses (JSON)</label>
+            <input type="file" id="importFile" accept="application/json">
+        </div>
+    </section>
+
+    <!-- Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        const form = document.getElementById('surveyForm');
+        const resultsEl = document.getElementById('results');
+        const recentEl = document.getElementById('recent');
+        const interestingEl = document.getElementById('interesting');
+        const STORAGE_KEY = 'zed_survey_responses_v1';
+        // Chart instances
+        let csatChart, npsChart, trendChart;
+
+        function loadResponses(){
+            try{const raw = localStorage.getItem(STORAGE_KEY); return raw? JSON.parse(raw):[];}catch(e){return []}
+        }
+
+        function saveResponses(arr){localStorage.setItem(STORAGE_KEY, JSON.stringify(arr))}
+
+        function calculateMetrics(responses){
+            const total = responses.length; if(total===0) return null;
+            // CSAT: % of respondents rating 4 or 5
+            const csatSatisfied = responses.filter(r=>r.csat>=4).length;
+            const csatPercent = Math.round((csatSatisfied/total)*100);
+            // NPS: promoters 9-10, passives 7-8, detractors 0-6
+            const promoters = responses.filter(r=>r.nps>=9).length;
+            const detractors = responses.filter(r=>r.nps<=6).length;
+            const nps = Math.round(((promoters - detractors)/total)*100);
+            return {total,csatPercent,promoters,detractors,nps};
+        }
+
+        function render(){
+            const responses = loadResponses();
+            const metrics = calculateMetrics(responses);
+            if(!metrics){resultsEl.innerHTML = '<em>No data yet — submit a response.</em>'} else {
+                resultsEl.innerHTML = `
+                    <strong>Total responses:</strong> ${metrics.total}<br>
+                    <strong>CSAT (4–5):</strong> ${metrics.csatPercent}%<br>
+                    <strong>NPS:</strong> ${metrics.nps} (Promoters: ${metrics.promoters}, Detractors: ${metrics.detractors})
+                `;
+            }
+
+            if(responses.length===0){recentEl.innerHTML='<em>No responses yet.</em>'} else {
+                const rows = responses.slice().reverse().map(r=>`<div style="padding:6px;border-bottom:1px solid #eee"><strong>CSAT:</strong> ${r.csat} — <strong>NPS:</strong> ${r.nps}<br>${escapeHtml(r.comment||'')}</div>`).join('');
+                recentEl.innerHTML = `<div>${rows}</div>`;
+            }
+
+            renderInteresting(responses);
+            updateCharts(responses);
+        }
+
+        function renderInteresting(responses){
+            const keywords = ['great','love','bad','terrible','excellent','problem','slow','helpful','amazing'];
+            const interesting = responses.filter(r=>{
+                if((r.comment||'').length>80) return true;
+                const c = (r.comment||'').toLowerCase();
+                if(/!|\?/g.test(c)) return true;
+                return keywords.some(k=>c.includes(k));
+            });
+            if(interesting.length===0){interestingEl.innerHTML='<em>No highlighted comments yet.</em>'} else {
+                interestingEl.innerHTML = interesting.slice().reverse().map(r=>`<div style="padding:6px;border-bottom:1px solid #eee"><strong>${r.ts.split('T')[0]}</strong> — ${escapeHtml(r.comment)}</div>`).join('');
+            }
+        }
+
+        function ensureCharts(){
+            if(csatChart && npsChart && trendChart) return;
+            const csatCtx = document.getElementById('csatChart').getContext('2d');
+            csatChart = new Chart(csatCtx,{type:'bar',data:{labels:['1','2','3','4','5'],datasets:[{label:'Responses',data:[0,0,0,0,0],backgroundColor:'#7b61ff'}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+
+            const npsCtx = document.getElementById('npsChart').getContext('2d');
+            npsChart = new Chart(npsCtx,{type:'pie',data:{labels:['Promoters','Passives','Detractors'],datasets:[{data:[0,0,0],backgroundColor:['#2b7a78','#f4b400','#e94e77']}]},options:{responsive:true}});
+
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(trendCtx,{type:'line',data:{labels:[],datasets:[{label:'Average NPS',data:[],borderColor:'#2b7a78',tension:0.3,fill:false}]},options:{responsive:true}});
+        }
+
+        function updateCharts(responses){
+            ensureCharts();
+            // CSAT distribution
+            const counts = [0,0,0,0,0];
+            responses.forEach(r=>{ if(r.csat>=1 && r.csat<=5) counts[r.csat-1]++; });
+            csatChart.data.datasets[0].data = counts;
+            csatChart.update();
+
+            // NPS categories
+            const promoters = responses.filter(r=>r.nps>=9).length;
+            const passives = responses.filter(r=>r.nps>=7 && r.nps<=8).length;
+            const detractors = responses.filter(r=>r.nps<=6).length;
+            npsChart.data.datasets[0].data = [promoters, passives, detractors];
+            npsChart.update();
+
+            // Trend: group by date, compute avg NPS per day (last 12 days)
+            const byDate = {};
+            responses.forEach(r=>{ const d = r.ts.split('T')[0]; byDate[d] = byDate[d] || []; byDate[d].push(r.nps); });
+            const dates = Object.keys(byDate).sort();
+            const labels = dates.slice(-12);
+            const data = labels.map(d=> Math.round(byDate[d].reduce((a,b)=>a+b,0)/byDate[d].length));
+            trendChart.data.labels = labels;
+            trendChart.data.datasets[0].data = data;
+            trendChart.update();
+        }
+
+        function escapeHtml(s){return String(s).replace(/[&<>\\"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c])}
+
+        form.addEventListener('submit', e=>{
+            e.preventDefault();
+            const fd = new FormData(form);
+            const csat = Number(fd.get('csat'));
+            const nps = Number(fd.get('nps'));
+            const comment = fd.get('comment')?.trim() || '';
+            if(Number.isNaN(csat) || Number.isNaN(nps)){alert('Please provide the requested ratings.');return}
+            const responses = loadResponses();
+            responses.push({csat,nps,comment,ts:new Date().toISOString()});
+            saveResponses(responses);
+            form.reset();
+            render();
+            resultsEl.focus?.();
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', ()=>{
+            if(!confirm('Clear all stored survey responses?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            render();
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', ()=>{
+            const responses = loadResponses();
+            if(responses.length===0){alert('No responses to export.');return}
+            const csv = ['timestamp,csat,nps,comment', ...responses.map(r=>`${r.ts},${r.csat},${r.nps},"${(r.comment||'').replace(/"/g,'""')}"`)].join('\n');
+            const blob = new Blob([csv],{type:'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'zed_survey_responses.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        });
+
+        // Import external JSON file (array of {ts,csat,nps,comment})
+        document.getElementById('importFile').addEventListener('change', async e=>{
+            const f = e.target.files[0]; if(!f) return;
+            try{
+                const txt = await f.text();
+                const data = JSON.parse(txt);
+                if(!Array.isArray(data)){throw new Error('Invalid JSON format: expected array')}
+                const existing = loadResponses();
+                // Normalize and merge
+                const merged = existing.concat(data.map(it=>({ts:it.ts||new Date().toISOString(), csat:Number(it.csat)||0, nps:Number(it.nps)||0, comment:it.comment||''}))).slice(-5000);
+                saveResponses(merged);
+                render();
+                alert('Imported '+data.length+' responses');
+            }catch(err){alert('Import failed: '+err.message)}
+            e.target.value = '';
+        });
+
+        // initial render
+        render();
+    </script>
+</body>
+</html>
+
+</body>
+</html>
